@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARATUS — PHA Modernization AOI Schedule</title>
+<style>
+  :root{
+    --bg:#0b1420;
+    --panel:#101c2c;
+    --panel2:#0d1826;
+    --border:#1e3049;
+    --navy:#1f3864;
+    --navy-light:#2c4a7c;
+    --teal:#1f6f6f;
+    --teal-light:#2fa3a3;
+    --teal-glow: rgba(47,163,163,0.35);
+    --text:#e7edf5;
+    --text-dim:#8fa2ba;
+    --text-faint:#5c7189;
+    --amber:#c99a3a;
+    --red:#c0524a;
+    --green:#3fa66b;
+    --radius:6px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Segoe UI", Arial, sans-serif; font-size:14px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .cui-band{
+    text-align:center; font-weight:700; letter-spacing:1px;
+    color:var(--navy-light); background:#08111c;
+    padding:6px 0; font-size:12px; border-bottom:1px solid var(--border);
+  }
+  .cui-band.bottom{ border-top:1px solid var(--border); border-bottom:none; }
+  .dist{
+    text-align:center; color:var(--text-faint); font-size:11px; font-style:italic;
+    padding:4px 0 10px; background:#08111c;
+  }
+  header.top{
+    padding:22px 28px 18px; border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, #0e1a2a 0%, var(--bg) 100%);
+  }
+  header.top h1{
+    margin:0 0 4px; font-size:20px; letter-spacing:.3px; color:#fff;
+  }
+  header.top .subtitle{ color:var(--text-dim); font-size:12.5px; }
+  .authority{ color:var(--text-faint); font-size:11px; margin-top:6px; }
+ 
+  .controls{
+    display:flex; flex-wrap:wrap; gap:22px; align-items:flex-end;
+    margin-top:16px;
+  }
+  .control{ display:flex; flex-direction:column; gap:4px; }
+  .control label{ font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--text-faint); }
+  .control input[type=date]{
+    background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    padding:7px 9px; border-radius:var(--radius); font-size:13px;
+  }
+  .btn{
+    background:var(--panel2); border:1px solid var(--border); color:var(--text-dim);
+    padding:7px 12px; border-radius:var(--radius); font-size:12px; cursor:pointer;
+  }
+  .btn:hover{ border-color:var(--teal-light); color:var(--text); }
+  .btn.armed{ background:var(--red); border-color:var(--red); color:#fff; font-weight:700; }
+  .btn.armed:hover{ background:#d4645b; border-color:#d4645b; color:#fff; }
+ 
+  .dash{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+    background:var(--border); border:1px solid var(--border);
+    margin:20px 28px 0; border-radius:var(--radius); overflow:hidden;
+  }
+  .dash .cell{ background:var(--panel); padding:14px 16px; }
+  .dash .cell .label{ font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; }
+  .dash .cell .value{ font-size:22px; font-weight:600; margin-top:4px; color:#fff; }
+  .dash .cell .value.teal{ color:var(--teal-light); }
+  .dash .cell .sub{ font-size:11.5px; color:var(--text-dim); margin-top:2px; }
+ 
+  .progress-wrap{ margin:20px 28px 0; }
+  .progress-bar{
+    height:8px; background:var(--panel2); border-radius:5px; overflow:hidden; border:1px solid var(--border);
+  }
+  .progress-fill{ height:100%; background:linear-gradient(90deg, var(--navy-light), var(--teal-light)); width:0%; transition:width .4s ease; }
+  .progress-label{ font-size:11px; color:var(--text-faint); margin-top:6px; display:flex; justify-content:space-between; }
+ 
+  main{ padding:22px 28px 40px; }
+ 
+  .legend{ display:flex; gap:18px; flex-wrap:wrap; margin-bottom:14px; font-size:11.5px; color:var(--text-dim); }
+  .legend .swatch{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+ 
+  .timeline{
+    position:relative; border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--panel); padding:16px 16px 10px;
+  }
+  .day-axis{
+    position:relative; height:18px; margin-left:190px; margin-bottom:6px;
+    border-bottom:1px solid var(--border); font-size:10px; color:var(--text-faint);
+  }
+  .day-axis span{ position:absolute; transform:translateX(-50%); }
+ 
+  .today-line{
+    position:absolute; top:0; bottom:0; width:2px; background:var(--amber);
+    box-shadow:0 0 6px var(--amber); z-index:5;
+  }
+  .today-flag{
+    position:absolute; top:-6px; transform:translateX(-50%);
+    background:var(--amber); color:#1a1200; font-size:9.5px; font-weight:700;
+    padding:1px 5px; border-radius:3px; white-space:nowrap; z-index:6;
+  }
+ 
+  .row{
+    display:flex; align-items:center; gap:12px; padding:9px 0;
+    border-bottom:1px solid #14243a;
+  }
+  .row:last-child{ border-bottom:none; }
+  .row .rowlabel{
+    width:190px; flex:0 0 190px; font-size:12px; color:var(--text-dim); line-height:1.3;
+    cursor:pointer;
+  }
+  .row .rowlabel .num{ color:var(--text-faint); font-size:10px; display:block; }
+  .row .rowlabel strong{ color:var(--text); font-weight:600; }
+ 
+  .track{ position:relative; flex:1; height:26px; background:#0a1420; border-radius:4px; }
+  .bar{
+    position:absolute; top:2px; bottom:2px; border-radius:4px; cursor:pointer;
+    display:flex; align-items:center; padding:0 8px; font-size:10.5px; font-weight:600;
+    color:#dce8f5; white-space:nowrap; overflow:hidden; transition:filter .15s ease, transform .15s ease;
+    border:1px solid rgba(255,255,255,0.08);
+  }
+  .bar:hover{ filter:brightness(1.18); transform:translateY(-1px); }
+  .bar.phase{ background:linear-gradient(180deg, var(--navy-light), var(--navy)); }
+  .bar.gate{ background:linear-gradient(180deg, var(--teal-light), var(--teal)); box-shadow:0 0 10px var(--teal-glow); }
+  .bar.admin{ background:#2a3547; }
+  .bar.decision{ background:linear-gradient(180deg,#7a5a2c,var(--amber)); color:#1a1200; }
+ 
+  .statuspip{
+    width:8px; height:8px; border-radius:50%; flex:0 0 8px; margin-right:6px;
+  }
+  .statuspip.notstarted{ background:#3a4a5f; }
+  .statuspip.ontrack{ background:var(--green); }
+  .statuspip.atrisk{ background:var(--amber); }
+  .statuspip.behind{ background:var(--red); }
+  .statuspip.complete{ background:var(--teal-light); box-shadow:0 0 5px var(--teal-glow); }
+ 
+  .row .rowmeta{ width:150px; flex:0 0 150px; text-align:right; font-size:11px; color:var(--text-faint); }
+ 
+  .detail{
+    display:none; margin-top:16px; border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--panel2); padding:18px 20px;
+  }
+  .detail.open{ display:block; }
+  .detail h3{ margin:0 0 4px; font-size:15px; color:#fff; }
+  .detail .tag{
+    display:inline-block; font-size:10px; font-weight:700; padding:2px 7px; border-radius:3px;
+    letter-spacing:.4px; margin-right:8px;
+  }
+  .tag.passfail{ background:var(--teal); color:#eafcfc; }
+  .tag.adjectival{ background:var(--navy-light); color:#eaf1fb; }
+  .tag.admin{ background:#3a4a5f; color:#dbe4ee; }
+  .tag.decision{ background:var(--amber); color:#1a1200; }
+  .detail .window{ color:var(--text-dim); font-size:12px; margin:8px 0 12px; }
+  .detail .scope{ color:var(--text); font-size:13px; line-height:1.6; margin-bottom:16px; }
+ 
+  .detail .controlsrow{ display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+  .detail select, .detail textarea{
+    background:var(--panel); border:1px solid var(--border); color:var(--text);
+    border-radius:var(--radius); padding:7px 9px; font-size:12.5px; font-family:inherit;
+  }
+  .detail .field{ display:flex; flex-direction:column; gap:4px; }
+  .detail .field label{ font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; }
+  .detail textarea{ width:280px; height:60px; resize:vertical; }
+  .detail .closebtn{ margin-left:auto; align-self:flex-start; }
+ 
+  .activities{ margin-top:18px; border-top:1px solid var(--border); padding-top:16px; }
+  .activities-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .activities-head h4{ margin:0; font-size:12.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-faint); }
+  .btn.small{ padding:4px 9px; font-size:11px; }
+  .btn.primary{ background:var(--teal); border-color:var(--teal-light); color:#eafcfc; }
+  .btn.primary:hover{ background:var(--teal-light); color:#08211f; }
+  .btn.danger:hover{ border-color:var(--red); color:#ffb3ac; }
+ 
+  .activity-gantt{ background:#0a1420; border:1px solid var(--border); border-radius:4px; padding:8px 10px; margin-bottom:12px; }
+  .activity-gantt.empty{ display:none; }
+  .agrow{ display:flex; align-items:center; gap:10px; padding:4px 0; }
+  .agrow .aglabel{ width:130px; flex:0 0 130px; font-size:11px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .agtrack{ position:relative; flex:1; height:14px; background:#0d1c2e; border-radius:3px; }
+  .agbar{ position:absolute; top:1px; bottom:1px; border-radius:3px; background:var(--text-faint); min-width:6px; }
+  .agbar.notstarted{ background:#3a4a5f; }
+  .agbar.ontrack{ background:linear-gradient(180deg, #57c98a, var(--green)); }
+  .agbar.atrisk{ background:linear-gradient(180deg, #e0b45c, var(--amber)); }
+  .agbar.behind{ background:linear-gradient(180deg, #d97a72, var(--red)); }
+  .agbar.complete{ background:linear-gradient(180deg, var(--teal-light), var(--teal)); box-shadow:0 0 6px var(--teal-glow); }
+ 
+  .activity-list{ display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+  .actrow{
+    display:flex; align-items:center; gap:10px; background:var(--panel);
+    border:1px solid var(--border); border-radius:4px; padding:7px 10px;
+  }
+  .actrow .actname{ flex:1; font-size:12.5px; color:var(--text); }
+  .actrow .actdates{ font-size:11px; color:var(--text-faint); white-space:nowrap; }
+  .actrow .actstatus{
+    background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:4px; padding:4px 6px; font-size:11px; font-family:inherit;
+  }
+  .actrow .actbtns{ display:flex; gap:6px; }
+  .activity-empty{ font-size:12px; color:var(--text-faint); font-style:italic; padding:6px 2px; }
+ 
+  .activity-form{
+    display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;
+    background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:12px;
+    margin-bottom:10px;
+  }
+  .activity-form input[type=text]{
+    background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:var(--radius); padding:7px 9px; font-size:12.5px; font-family:inherit; width:180px;
+  }
+  .activity-form input[type=date]{
+    background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:var(--radius); padding:7px 9px; font-size:12.5px;
+  }
+  .activity-form .field{ display:flex; flex-direction:column; gap:4px; }
+  .activity-form .field label{ font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; }
+  .activity-form .formbtns{ display:flex; gap:8px; }
+  .activity-error{ color:var(--red); font-size:11.5px; margin-bottom:8px; display:none; }
+  .activity-error.show{ display:block; }
+ 
+  .health{
+    border:1px solid var(--border); border-radius:var(--radius); background:var(--panel);
+    padding:16px 18px; margin-bottom:18px;
+  }
+  .health-top{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .health-badge{
+    display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700;
+    letter-spacing:.4px; padding:7px 14px; border-radius:20px; text-transform:uppercase;
+  }
+  .health-badge .dot{ width:9px; height:9px; border-radius:50%; }
+  .health-badge.ontrack{ background:rgba(63,166,107,0.15); color:var(--green); border:1px solid rgba(63,166,107,0.4); }
+  .health-badge.ontrack .dot{ background:var(--green); box-shadow:0 0 6px var(--green); }
+  .health-badge.atrisk{ background:rgba(201,154,58,0.15); color:var(--amber); border:1px solid rgba(201,154,58,0.4); }
+  .health-badge.atrisk .dot{ background:var(--amber); box-shadow:0 0 6px var(--amber); }
+  .health-badge.behind{ background:rgba(192,82,74,0.15); color:#e8877e; border:1px solid rgba(192,82,74,0.4); }
+  .health-badge.behind .dot{ background:var(--red); box-shadow:0 0 6px var(--red); }
+  .health-badge.notstarted{ background:rgba(143,162,186,0.12); color:var(--text-dim); border:1px solid var(--border); }
+  .health-badge.notstarted .dot{ background:var(--text-faint); }
+ 
+  .health-slip{ font-size:12px; color:var(--text-dim); }
+  .health-slip strong{ color:#fff; }
+ 
+  .health-stackbar{
+    display:flex; height:16px; border-radius:4px; overflow:hidden; margin:14px 0 6px;
+    border:1px solid var(--border);
+  }
+  .health-stackbar .seg{ height:100%; }
+  .health-stackbar .seg.notstarted{ background:#3a4a5f; }
+  .health-stackbar .seg.ontrack{ background:var(--green); }
+  .health-stackbar .seg.atrisk{ background:var(--amber); }
+  .health-stackbar .seg.behind{ background:var(--red); }
+  .health-stackbar .seg.complete{ background:var(--teal-light); }
+  .health-stackbar-label{ display:flex; gap:14px; font-size:10.5px; color:var(--text-faint); flex-wrap:wrap; margin-bottom:12px; }
+  .health-stackbar-label span{ display:flex; align-items:center; gap:5px; }
+  .health-stackbar-label .sw{ width:8px; height:8px; border-radius:2px; display:inline-block; }
+ 
+  .health-risks{ display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; }
+  .health-risk{
+    display:flex; gap:8px; align-items:flex-start; font-size:12px; color:var(--text-dim);
+    background:var(--panel2); border-radius:4px; padding:8px 10px; border-left:3px solid var(--border);
+  }
+  .health-risk.amber{ border-left-color:var(--amber); }
+  .health-risk.red{ border-left-color:var(--red); }
+  .health-risk .risk-dot{ width:7px; height:7px; border-radius:50%; margin-top:4px; flex:0 0 7px; }
+  .health-risk.amber .risk-dot{ background:var(--amber); }
+  .health-risk.red .risk-dot{ background:var(--red); }
+  .health-clean{ font-size:12px; color:var(--text-dim); font-style:italic; }
+ 
+  ::-webkit-scrollbar{ height:8px; width:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--border); border-radius:4px; }
+ 
+  @media (max-width:720px){
+    .row{ flex-wrap:wrap; }
+    .row .rowlabel{ width:100%; flex:1 1 100%; }
+    .row .rowmeta{ display:none; }
+    .day-axis{ margin-left:0; }
+    .dash{ grid-template-columns:repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+ 
+<div class="cui-band">CUI//SP-MIL</div>
+ 
+<header class="top">
+  <h1>PARATUS — PHA Modernization AOI</h1>
+  <div class="subtitle">Program Schedule Tracker · Six-Phase Sequential Down-Select</div>
+  <div class="authority">Authority: 10 U.S.C. § 3458 · Distribution Statement C</div>
+ 
+  <div class="controls">
+    <div class="control">
+      <label>CSO Publication Date</label>
+      <input type="date" id="startDate">
+    </div>
+    <button class="btn" id="todayBtn">Jump to Today</button>
+    <button class="btn" id="resetBtn">Reset Tracker</button>
+  </div>
+</header>
+ 
+<div class="dash">
+  <div class="cell">
+    <div class="label">Program Day</div>
+    <div class="value" id="dashDay">—</div>
+    <div class="sub" id="dashDaySub">of 240-day window</div>
+  </div>
+  <div class="cell">
+    <div class="label">Current Phase</div>
+    <div class="value teal" id="dashPhase">—</div>
+    <div class="sub" id="dashPhaseSub">&nbsp;</div>
+  </div>
+  <div class="cell">
+    <div class="label">Next Gate</div>
+    <div class="value" id="dashNext">—</div>
+    <div class="sub" id="dashNextSub">&nbsp;</div>
+  </div>
+  <div class="cell">
+    <div class="label">Down-Select Target</div>
+    <div class="value" id="dashEnd">—</div>
+    <div class="sub" id="dashEndSub">8-month credibility window</div>
+  </div>
+</div>
+ 
+<div class="progress-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label"><span>CSO Publication</span><span id="progressPct">0% elapsed</span><span>Down-Select Decision</span></div>
+</div>
+ 
+<main>
+  <div class="health" id="healthPanel"></div>
+ 
+  <div class="legend">
+    <span><span class="swatch" style="background:var(--navy-light)"></span>Phase</span>
+    <span><span class="swatch" style="background:var(--teal-light)"></span>Gate (Pass/Fail)</span>
+    <span><span class="swatch" style="background:#2a3547"></span>Administrative</span>
+    <span><span class="swatch" style="background:var(--amber)"></span>Down-select decision</span>
+    <span style="margin-left:auto;">Click any milestone to view scope, manage activities, set status, and add notes</span>
+  </div>
+ 
+  <div class="timeline" id="timelineWrap">
+    <div class="day-axis" id="dayAxis"></div>
+    <div id="rows"></div>
+  </div>
+ 
+  <div class="detail" id="detail"></div>
+</main>
+ 
+<div class="dist">Distribution Statement C — Distribution authorized to U.S. Government agencies and their contractors only.</div>
+<div class="cui-band bottom">CUI//SP-MIL</div>
+ 
+<script>
+const TOTAL_DAYS = 240;
+ 
+const MILESTONES = [
+  {
+    id:"noi", num:"", name:"CSO Publication / Notice of Intent", short:"NOI",
+    start:1, end:7, type:"admin",
+    tagLabel:"Administrative", tagClass:"admin",
+    scope:"AOI publishes on SAM.gov; offerors and teams submit Notice of Intent per Section 7, including teaming roles per Section 4.5. No technical content is scored at this milestone."
+  },
+  {
+    id:"p1", num:"Phase 1", name:"Full Capability Demonstration", short:"P1",
+    start:8, end:28, type:"phase",
+    tagLabel:"Adjectival", tagClass:"adjectival",
+    scope:"Rolling live demonstrations of PHA capability (Section 4.2) across all four DD Form 3024 parts, plus cross-cutting requirements (Section 4.3). CDP conformance and Government test environment connectivity are not evaluated at this phase — they are evaluated separately at Phases 2 and 3."
+  },
+  {
+    id:"p2", num:"Phase 2", name:"CDP Conformance Gate", short:"P2",
+    start:29, end:42, type:"gate",
+    tagLabel:"Pass / Fail", tagClass:"passfail",
+    scope:"Offerors ingest the Government-furnished synthetic dataset and demonstrate transformation and governance tagging in conformance with the published Data Contract Package (Section 4.4.1), verified via the conformance check at Section 4.4.3. No Government-hosted environment required. Pass/fail — must pass to advance to Phase 3."
+  },
+  {
+    id:"p3", num:"Phase 3", name:"Government Test Environment Connection Gate", short:"P3",
+    start:43, end:63, type:"gate",
+    tagLabel:"Pass / Fail", tagClass:"passfail",
+    scope:"Offerors connect their Phase 2 conformant output extract to the Government-provisioned Advana/WDP test environment (Section 4.4.4), via native deployment or secure remote connection, and demonstrate that the transferred data is queryable and correctly governance-tagged. Pass/fail — must pass to advance to Phase 4, regardless of Phase 1 or 2 performance."
+  },
+  {
+    id:"p4", num:"Phase 4", name:"Adaptability Scenario Evaluation", short:"P4",
+    start:64, end:91, type:"phase",
+    tagLabel:"Adjectival", tagClass:"adjectival",
+    scope:"Government issues a scenario including a clinical change, a revised Data Contract Package element, and/or a Government test environment connection parameter change (Section 4.4.5). Offerors implement and demonstrate within a Government-specified turnaround window."
+  },
+  {
+    id:"p5", num:"Phase 5", name:"Service Adoption and Transition Brief", short:"P5",
+    start:92, end:98, type:"phase",
+    tagLabel:"Adjectival", tagClass:"adjectival",
+    scope:"Migration, training, change-management, and scaling brief per Sections 4.6 and 4.4.5, addressing plans to scale CDP conformance and Government test environment connectivity toward full enterprise consolidation."
+  },
+  {
+    id:"p6", num:"Phase 6", name:"Service-Level Field Test", short:"P6",
+    start:99, end:225, type:"phase",
+    tagLabel:"Adjectival", tagClass:"adjectival",
+    scope:"Operational field test with one or more Military Services; CDP conformance and Government test environment connectivity are validated at operational scale using the connection already established and gated at Phase 3. Final technical prerequisite to pricing and award consideration."
+  },
+  {
+    id:"decision", num:"", name:"Down-Select Decision / Pricing Review", short:"DS",
+    start:226, end:240, type:"decision",
+    tagLabel:"Decision", tagClass:"decision",
+    scope:"Government review of Phase 6 results; price reasonableness review per Section 5; down-select decision within the 8-month credibility window."
+  },
+];
+ 
+const STORE_KEY = "paratus_pha_schedule_v2";
+ 
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(!parsed.activities) parsed.activities = {};
+      return parsed;
+    }
+  }catch(e){}
+  return { startDate:null, statuses:{}, notes:{}, activities:{} };
+}
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function uid(){
+  return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+function parseDate(s){ return new Date(s + "T00:00:00"); }
+function fmtShort(s){ return parseDate(s).toLocaleDateString(undefined,{ month:"short", day:"numeric", year:"numeric" }); }
+function saveStore(s){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }catch(e){}
+}
+let store = loadStore();
+ 
+const startInput = document.getElementById("startDate");
+function defaultStart(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+startInput.value = store.startDate || defaultStart();
+if(!store.startDate){ store.startDate = startInput.value; saveStore(store); }
+ 
+function addDays(dateStr, days){
+  const d = new Date(dateStr + "T00:00:00");
+  d.setDate(d.getDate() + days);
+  return d;
+}
+function fmt(d){
+  return d.toLocaleDateString(undefined, { year:"numeric", month:"short", day:"numeric" });
+}
+function dayOfProgram(){
+  const start = new Date(startInput.value + "T00:00:00");
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  const diff = Math.floor((now - start) / 86400000) + 1;
+  return diff;
+}
+function programDayOf(dateStr){
+  const start = new Date(startInput.value + "T00:00:00");
+  const d = new Date(dateStr + "T00:00:00");
+  return Math.floor((d - start) / 86400000) + 1;
+}
+ 
+const rowsEl = document.getElementById("rows");
+const dayAxisEl = document.getElementById("dayAxis");
+const detailEl = document.getElementById("detail");
+ 
+function statusLabel(s){
+  return { notstarted:"Not Started", ontrack:"On Track", atrisk:"At Risk", behind:"Behind", complete:"Complete" }[s] || "Not Started";
+}
+ 
+function render(){
+  rowsEl.innerHTML = "";
+  dayAxisEl.innerHTML = "";
+ 
+  // day axis ticks every 30 days
+  for(let d=0; d<=TOTAL_DAYS; d+=30){
+    const pct = (d/TOTAL_DAYS)*100;
+    const tick = document.createElement("span");
+    tick.style.left = pct + "%";
+    tick.textContent = "Day " + d;
+    dayAxisEl.appendChild(tick);
+  }
+ 
+  const todayDay = dayOfProgram();
+ 
+  MILESTONES.forEach(m => {
+    const row = document.createElement("div");
+    row.className = "row";
+ 
+    const status = store.statuses[m.id] || "notstarted";
+ 
+    const label = document.createElement("div");
+    label.className = "rowlabel";
+    label.innerHTML =
+      (m.num ? `<span class="num">${m.num}</span>` : "") +
+      `<strong>${m.name}</strong>`;
+    label.onclick = () => openDetail(m.id);
+ 
+    const track = document.createElement("div");
+    track.className = "track";
+ 
+    const bar = document.createElement("div");
+    bar.className = "bar " + m.type;
+    const leftPct = ((m.start-1)/TOTAL_DAYS)*100;
+    const widthPct = ((m.end - m.start + 1)/TOTAL_DAYS)*100;
+    bar.style.left = leftPct + "%";
+    bar.style.width = Math.max(widthPct, 1.6) + "%";
+    bar.onclick = () => openDetail(m.id);
+ 
+    bar.title = m.name;
+ 
+    const pip = document.createElement("span");
+    pip.className = "statuspip " + status;
+    bar.appendChild(pip);
+    const barText = document.createElement("span");
+    barText.textContent = m.short;
+    bar.appendChild(barText);
+ 
+    track.appendChild(bar);
+ 
+    if(todayDay >= 1 && todayDay <= TOTAL_DAYS){
+      // only draw the vertical today-line once, on first row's track container width basis — instead draw on wrap
+    }
+ 
+    const meta = document.createElement("div");
+    meta.className = "rowmeta";
+    const s = addDays(startInput.value, m.start-1);
+    const e = addDays(startInput.value, m.end-1);
+    meta.textContent = fmt(s) + " – " + fmt(e);
+ 
+    row.appendChild(label);
+    row.appendChild(track);
+    row.appendChild(meta);
+    rowsEl.appendChild(row);
+  });
+ 
+  drawTodayLine();
+  updateDash();
+  renderHealth();
+}
+ 
+function drawTodayLine(){
+  const old = document.querySelectorAll(".today-line, .today-flag");
+  old.forEach(el => el.remove());
+  if(window.innerWidth <= 720) return; // rows reflow on mobile; skip precise overlay
+  const todayDay = dayOfProgram();
+  if(todayDay < 1 || todayDay > TOTAL_DAYS) return;
+ 
+  const wrap = document.getElementById("timelineWrap");
+  const PAD = 16, ROWLABEL = 190, GAP = 12, ROWMETA = 150;
+  const axisLeftOffset = PAD + ROWLABEL + GAP;
+  const trackAreaWidth = wrap.clientWidth - (PAD*2) - ROWLABEL - (GAP*2) - ROWMETA;
+  if(trackAreaWidth <= 0) return;
+  const pct = ((todayDay-1)/TOTAL_DAYS);
+  const leftPx = axisLeftOffset + pct * trackAreaWidth;
+ 
+  const line = document.createElement("div");
+  line.className = "today-line";
+  line.style.left = leftPx + "px";
+  line.style.height = (rowsEl.offsetHeight + 24) + "px";
+  line.style.top = "26px";
+  wrap.appendChild(line);
+ 
+  const flag = document.createElement("div");
+  flag.className = "today-flag";
+  flag.style.left = leftPx + "px";
+  flag.textContent = "TODAY · Day " + todayDay;
+  wrap.appendChild(flag);
+}
+ 
+function currentMilestone(){
+  const d = dayOfProgram();
+  return MILESTONES.find(m => d >= m.start && d <= m.end);
+}
+function nextGate(){
+  const d = dayOfProgram();
+  return MILESTONES.find(m => m.start > d && (m.type === "gate" || m.type === "decision"));
+}
+ 
+function updateDash(){
+  const d = dayOfProgram();
+  document.getElementById("dashDay").textContent = (d < 1) ? "Not started" : (d > TOTAL_DAYS ? "Complete" : ("Day " + d));
+  document.getElementById("dashDaySub").textContent = "of " + TOTAL_DAYS + "-day (8-month) window";
+ 
+  const cur = currentMilestone();
+  document.getElementById("dashPhase").textContent = cur ? (cur.num || cur.name) : (d < 1 ? "—" : "Window closed");
+  document.getElementById("dashPhaseSub").textContent = cur ? cur.name : "";
+ 
+  const nxt = nextGate();
+  if(nxt){
+    const daysOut = nxt.start - d;
+    document.getElementById("dashNext").textContent = (nxt.num || nxt.name);
+    document.getElementById("dashNextSub").textContent = daysOut > 0 ? (daysOut + " day(s) out") : "underway";
+  } else {
+    document.getElementById("dashNext").textContent = "—";
+    document.getElementById("dashNextSub").textContent = "";
+  }
+ 
+  const endDate = addDays(startInput.value, TOTAL_DAYS - 1);
+  document.getElementById("dashEnd").textContent = fmt(endDate);
+ 
+  const pct = Math.max(0, Math.min(100, (d/TOTAL_DAYS)*100));
+  document.getElementById("progressFill").style.width = pct + "%";
+  document.getElementById("progressPct").textContent = Math.round(pct) + "% elapsed";
+}
+ 
+function computeHealth(){
+  const todayDay = dayOfProgram();
+  const risks = [];
+  let maxOverrun = 0;
+  const counts = { notstarted:0, ontrack:0, atrisk:0, behind:0, complete:0 };
+ 
+  MILESTONES.forEach(m => {
+    const status = store.statuses[m.id] || "notstarted";
+    counts[status] = (counts[status] || 0) + 1;
+ 
+    if(status === "atrisk"){
+      risks.push({ sev:"amber", text:`${m.num || m.name} (${m.name}) is marked At Risk.` });
+    }
+    if(status === "behind"){
+      risks.push({ sev:"red", text:`${m.num || m.name} (${m.name}) is marked Behind.` });
+    }
+    if(status !== "complete" && todayDay > m.end){
+      const overrun = todayDay - m.end;
+      risks.push({ sev:"red", text:`${m.num || m.name} (${m.name}) window closed ${overrun} day(s) ago and is not marked Complete.` });
+      maxOverrun = Math.max(maxOverrun, overrun);
+    }
+ 
+    getActivities(m.id).forEach(a => {
+      const aStatus = a.status || "notstarted";
+      counts[aStatus] = (counts[aStatus] || 0) + 1;
+      const aEndDay = programDayOf(a.end);
+ 
+      if(aStatus === "atrisk"){
+        risks.push({ sev:"amber", text:`Activity "${a.name}" under ${m.num || m.name} is marked At Risk.` });
+      }
+      if(aStatus === "behind"){
+        risks.push({ sev:"red", text:`Activity "${a.name}" under ${m.num || m.name} is marked Behind.` });
+      }
+      if(aStatus !== "complete" && todayDay > aEndDay){
+        const overrun = todayDay - aEndDay;
+        risks.push({ sev:"red", text:`Activity "${a.name}" (${m.num || m.name}) end date passed ${overrun} day(s) ago and is not marked Complete.` });
+        maxOverrun = Math.max(maxOverrun, overrun);
+      }
+      if(aEndDay > m.end && aStatus !== "complete"){
+        const overrun = aEndDay - m.end;
+        risks.push({ sev:"amber", text:`Activity "${a.name}" extends ${overrun} day(s) past ${m.num || m.name}'s target window close — may push subsequent phases.` });
+        maxOverrun = Math.max(maxOverrun, overrun);
+      }
+    });
+  });
+ 
+  let overall = "ontrack";
+  if(todayDay < 1) overall = "notstarted";
+  if(risks.some(r => r.sev === "red")) overall = "behind";
+  else if(risks.some(r => r.sev === "amber")) overall = "atrisk";
+ 
+  // stable severity order: red first, then amber
+  risks.sort((a,b) => (a.sev === b.sev) ? 0 : (a.sev === "red" ? -1 : 1));
+ 
+  return { risks, overall, maxOverrun, counts, todayDay };
+}
+ 
+function renderHealth(){
+  const panel = document.getElementById("healthPanel");
+  if(!panel) return;
+  const h = computeHealth();
+ 
+  const badgeLabel = { ontrack:"On Track", atrisk:"At Risk", behind:"Behind Schedule", notstarted:"Not Started" }[h.overall];
+ 
+  let slipHTML = "";
+  if(h.maxOverrun > 0){
+    const newTarget = addDays(startInput.value, TOTAL_DAYS - 1 + h.maxOverrun);
+    slipHTML = `<div class="health-slip">Projected slip: <strong>+${h.maxOverrun} day(s)</strong> · Revised Down-Select target: <strong>${fmt(newTarget)}</strong></div>`;
+  } else {
+    slipHTML = `<div class="health-slip">No slip projected against the 8-month window based on current inputs.</div>`;
+  }
+ 
+  const totalItems = Object.values(h.counts).reduce((a,b)=>a+b, 0) || 1;
+  const stackOrder = ["complete","ontrack","notstarted","atrisk","behind"];
+  const stackSegs = stackOrder.map(s => {
+    const pct = (h.counts[s] / totalItems) * 100;
+    return pct > 0 ? `<div class="seg ${s}" style="width:${pct}%" title="${statusLabel(s)}: ${h.counts[s]}"></div>` : "";
+  }).join("");
+  const stackLabels = stackOrder.map(s =>
+    h.counts[s] > 0 ? `<span><span class="sw" style="background:var(--${
+      s==="notstarted"?"text-faint":s==="ontrack"?"green":s==="atrisk"?"amber":s==="behind"?"red":"teal-light"
+    })"></span>${statusLabel(s)}: ${h.counts[s]}</span>` : ""
+  ).join("");
+ 
+  const risksHTML = h.risks.length
+    ? h.risks.map(r => `<div class="health-risk ${r.sev}"><span class="risk-dot"></span><span>${escapeHtml(r.text)}</span></div>`).join("")
+    : `<div class="health-clean">No risks identified from current phase or activity statuses and dates.</div>`;
+ 
+  panel.innerHTML = `
+    <div class="health-top">
+      <span class="health-badge ${h.overall}"><span class="dot"></span>${badgeLabel}</span>
+      ${slipHTML}
+    </div>
+    <div class="health-stackbar">${stackSegs}</div>
+    <div class="health-stackbar-label">${stackLabels}</div>
+    <div class="health-risks">${risksHTML}</div>
+  `;
+}
+ 
+function openDetail(id){
+  const m = MILESTONES.find(x => x.id === id);
+  if(!m) return;
+  const status = store.statuses[id] || "notstarted";
+  const note = store.notes[id] || "";
+  const s = addDays(startInput.value, m.start-1);
+  const e = addDays(startInput.value, m.end-1);
+ 
+  detailEl.innerHTML = `
+    <div style="display:flex; align-items:flex-start;">
+      <div>
+        <h3>${m.num ? m.num + " — " : ""}${m.name}</h3>
+        <span class="tag ${m.tagClass}">${m.tagLabel}</span>
+        <div class="window">${fmt(s)} – ${fmt(e)} &nbsp;·&nbsp; Program Days ${m.start}–${m.end}</div>
+      </div>
+      <button class="btn closebtn" id="closeDetailBtn">Close</button>
+    </div>
+    <div class="scope">${m.scope}</div>
+    <div class="controlsrow">
+      <div class="field">
+        <label>Status</label>
+        <select id="statusSelect">${statusOptionsHTML(status)}</select>
+      </div>
+      <div class="field">
+        <label>Notes</label>
+        <textarea id="notesArea" placeholder="Add tracking notes for this milestone...">${note}</textarea>
+      </div>
+    </div>
+    <div class="activities">
+      <div class="activities-head">
+        <h4>Activities</h4>
+        <button class="btn small primary" id="addActivityBtn">+ Add Activity</button>
+      </div>
+      <div class="activity-error" id="activityError"></div>
+      <div class="activity-form" id="activityForm" style="display:none;"></div>
+      <div class="activity-gantt" id="activityGantt"></div>
+      <div class="activity-list" id="activityList"></div>
+    </div>
+  `;
+  detailEl.classList.add("open");
+  document.getElementById("statusSelect").onchange = (e) => {
+    store.statuses[id] = e.target.value;
+    saveStore(store);
+    render();
+    openDetail(id);
+  };
+  document.getElementById("notesArea").onblur = (e) => {
+    store.notes[id] = e.target.value;
+    saveStore(store);
+  };
+  document.getElementById("closeDetailBtn").onclick = () => {
+    detailEl.classList.remove("open");
+    detailEl.innerHTML = "";
+  };
+  document.getElementById("addActivityBtn").onclick = () => showActivityForm(id, null);
+ 
+  refreshActivities(id);
+  detailEl.scrollIntoView({ behavior:"smooth", block:"nearest" });
+}
+ 
+const STATUS_OPTIONS = [
+  ["notstarted","Not Started"],
+  ["ontrack","On Track"],
+  ["atrisk","At Risk"],
+  ["behind","Behind"],
+  ["complete","Complete"],
+];
+function statusOptionsHTML(selected){
+  return STATUS_OPTIONS.map(([v,l]) => `<option value="${v}" ${v===selected?"selected":""}>${l}</option>`).join("");
+}
+ 
+function getActivities(id){
+  return store.activities[id] || [];
+}
+ 
+function refreshActivities(id){
+  const acts = getActivities(id).slice().sort((a,b)=> parseDate(a.start) - parseDate(b.start));
+  const listEl = document.getElementById("activityList");
+  const ganttEl = document.getElementById("activityGantt");
+  if(!listEl || !ganttEl) return;
+ 
+  if(acts.length === 0){
+    listEl.innerHTML = `<div class="activity-empty">No activities added yet for this milestone.</div>`;
+    ganttEl.innerHTML = "";
+    ganttEl.classList.add("empty");
+  } else {
+    ganttEl.classList.remove("empty");
+    const starts = acts.map(a => parseDate(a.start).getTime());
+    const ends = acts.map(a => parseDate(a.end).getTime());
+    const minT = Math.min(...starts);
+    const maxT = Math.max(...ends);
+    const span = Math.max(maxT - minT, 86400000);
+ 
+    ganttEl.innerHTML = acts.map(a => {
+      const aStart = parseDate(a.start).getTime();
+      const aEnd = parseDate(a.end).getTime();
+      const leftPct = ((aStart - minT) / span) * 100;
+      const widthPct = Math.max(((aEnd - aStart) / span) * 100, 3);
+      const st = a.status || "notstarted";
+      return `
+        <div class="agrow">
+          <div class="aglabel" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</div>
+          <div class="agtrack"><div class="agbar ${st}" style="left:${leftPct}%; width:${widthPct}%;"></div></div>
+        </div>`;
+    }).join("");
+ 
+    listEl.innerHTML = acts.map(a => `
+      <div class="actrow" data-id="${a.id}">
+        <div class="actname">${escapeHtml(a.name)}</div>
+        <div class="actdates">${fmtShort(a.start)} – ${fmtShort(a.end)}</div>
+        <select class="actstatus" data-id="${a.id}">${statusOptionsHTML(a.status || "notstarted")}</select>
+        <div class="actbtns">
+          <button class="btn small editActBtn" data-id="${a.id}">Edit</button>
+          <button class="btn small danger deleteActBtn" data-id="${a.id}">Delete</button>
+        </div>
+      </div>`).join("");
+  }
+ 
+  listEl.querySelectorAll(".actstatus").forEach(sel => {
+    sel.onchange = (e) => {
+      const act = getActivities(id).find(a => a.id === sel.dataset.id);
+      if(act){
+        act.status = e.target.value;
+        saveStore(store);
+        refreshActivities(id);
+        renderHealth();
+      }
+    };
+  });
+  listEl.querySelectorAll(".editActBtn").forEach(btn => {
+    btn.onclick = () => {
+      const act = getActivities(id).find(a => a.id === btn.dataset.id);
+      if(act) showActivityForm(id, act);
+    };
+  });
+  listEl.querySelectorAll(".deleteActBtn").forEach(btn => {
+    btn.onclick = () => {
+      if(btn.dataset.armed === "1"){
+        store.activities[id] = getActivities(id).filter(a => a.id !== btn.dataset.id);
+        saveStore(store);
+        refreshActivities(id);
+        renderHealth();
+        return;
+      }
+      btn.dataset.armed = "1";
+      btn.textContent = "Confirm Delete";
+      btn.classList.add("armed");
+      clearTimeout(btn._disarmTimer);
+      btn._disarmTimer = setTimeout(() => {
+        btn.dataset.armed = "0";
+        btn.textContent = "Delete";
+        btn.classList.remove("armed");
+      }, 3000);
+    };
+  });
+}
+ 
+function showActivityForm(id, existing){
+  const formEl = document.getElementById("activityForm");
+  const errEl = document.getElementById("activityError");
+  errEl.classList.remove("show");
+  errEl.textContent = "";
+ 
+  const m = MILESTONES.find(x => x.id === id);
+  const defaultStartVal = existing ? existing.start : addDays(startInput.value, m.start-1).toISOString().slice(0,10);
+  const defaultEndVal = existing ? existing.end : addDays(startInput.value, m.end-1).toISOString().slice(0,10);
+ 
+  formEl.style.display = "flex";
+  formEl.innerHTML = `
+    <div class="field">
+      <label>Activity Name</label>
+      <input type="text" id="actNameInput" placeholder="e.g., Draft evaluator checklist" value="${existing ? escapeHtml(existing.name) : ""}">
+    </div>
+    <div class="field">
+      <label>Start Date</label>
+      <input type="date" id="actStartInput" value="${defaultStartVal}">
+    </div>
+    <div class="field">
+      <label>End Date</label>
+      <input type="date" id="actEndInput" value="${defaultEndVal}">
+    </div>
+    <div class="formbtns">
+      <button class="btn small primary" id="saveActivityBtn">${existing ? "Save" : "Add"}</button>
+      <button class="btn small" id="cancelActivityBtn">Cancel</button>
+    </div>
+  `;
+ 
+  document.getElementById("saveActivityBtn").onclick = () => {
+    const name = document.getElementById("actNameInput").value.trim();
+    const start = document.getElementById("actStartInput").value;
+    const end = document.getElementById("actEndInput").value;
+ 
+    if(!name){ showActivityError("Enter a name for this activity."); return; }
+    if(!start || !end){ showActivityError("Enter both a start and end date."); return; }
+    if(parseDate(end) < parseDate(start)){ showActivityError("End date must be on or after the start date."); return; }
+ 
+    if(existing){
+      existing.name = name; existing.start = start; existing.end = end;
+    } else {
+      store.activities[id] = store.activities[id] || [];
+      store.activities[id].push({ id: uid(), name, start, end });
+    }
+    saveStore(store);
+    formEl.style.display = "none";
+    formEl.innerHTML = "";
+    refreshActivities(id);
+    renderHealth();
+  };
+  document.getElementById("cancelActivityBtn").onclick = () => {
+    formEl.style.display = "none";
+    formEl.innerHTML = "";
+  };
+}
+ 
+function showActivityError(msg){
+  const errEl = document.getElementById("activityError");
+  errEl.textContent = msg;
+  errEl.classList.add("show");
+}
+ 
+startInput.addEventListener("change", () => {
+  store.startDate = startInput.value;
+  saveStore(store);
+  render();
+});
+ 
+document.getElementById("todayBtn").addEventListener("click", () => {
+  const d = dayOfProgram();
+  if(d < 1 || d > TOTAL_DAYS){
+    alert("Today falls outside the current 8-month window for this start date.");
+    return;
+  }
+  const cur = currentMilestone();
+  if(cur) openDetail(cur.id);
+});
+ 
+const resetBtn = document.getElementById("resetBtn");
+resetBtn.addEventListener("click", () => {
+  if(resetBtn.dataset.armed === "1"){
+    store = { startDate: startInput.value, statuses:{}, notes:{}, activities:{} };
+    saveStore(store);
+    detailEl.classList.remove("open");
+    detailEl.innerHTML = "";
+    resetBtn.dataset.armed = "0";
+    resetBtn.textContent = "Reset Tracker";
+    resetBtn.classList.remove("armed");
+    render();
+    return;
+  }
+  resetBtn.dataset.armed = "1";
+  resetBtn.textContent = "Confirm Reset";
+  resetBtn.classList.add("armed");
+  clearTimeout(resetBtn._disarmTimer);
+  resetBtn._disarmTimer = setTimeout(() => {
+    resetBtn.dataset.armed = "0";
+    resetBtn.textContent = "Reset Tracker";
+    resetBtn.classList.remove("armed");
+  }, 3000);
+});
+ 
+window.addEventListener("resize", drawTodayLine);
+ 
+render();
+</script>
+</body>
+</html>
